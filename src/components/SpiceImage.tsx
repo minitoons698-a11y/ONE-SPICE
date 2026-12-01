@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Leaf } from 'lucide-react';
 
 interface SpiceImageProps {
@@ -6,12 +6,23 @@ interface SpiceImageProps {
   alt: string;
   title: string;
   className?: string;
+  priority?: boolean;
 }
 
-export function SpiceImage({ src, alt, title, className = '' }: SpiceImageProps) {
+export function SpiceImage({
+  src,
+  alt,
+  title,
+  className = '',
+  priority = false,
+}: SpiceImageProps) {
   const [hasError, setHasError] = useState(false);
 
-  if (hasError) {
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
+
+  if (hasError || !src) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#EFECE6] via-[#E5E0D7] to-[#DAD3C7] text-[#5C5852] p-6 text-center ${className}`}
@@ -31,7 +42,8 @@ export function SpiceImage({ src, alt, title, className = '' }: SpiceImageProps)
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       className={className}
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
     />
   );
 }

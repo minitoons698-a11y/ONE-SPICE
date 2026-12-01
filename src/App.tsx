@@ -19,6 +19,8 @@ import {
 } from './data/spices';
 import { OperationType, db, handleFirestoreError } from './lib/firebase';
 
+const BAG_STORAGE_KEY = 'onespice_bag_v1';
+
 interface ParsedRoute {
   route: AppRoute;
   spiceId: string | null;
@@ -47,22 +49,48 @@ function parseHashRoute(hash: string): ParsedRoute {
   return { route: 'home', spiceId: null };
 }
 
+function loadSavedBag(): BagItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(BAG_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
   const [routeState, setRouteState] = useState<ParsedRoute>(() =>
-    typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : { route: 'home', spiceId: null }
+    typeof window !== 'undefined'
+      ? parseHashRoute(window.location.hash)
+      : { route: 'home', spiceId: null }
   );
   const [profileDirection, setProfileDirection] = useState<number>(1);
   const prevSpiceIndexRef = useRef<number>(0);
 
   const [firestoreSpices, setFirestoreSpices] = useState<Spice[]>([]);
-  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(DEFAULT_PAYMENT_SETTINGS);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(
+    DEFAULT_PAYMENT_SETTINGS
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<'All Spices' | CulinaryCategory>('All Spices');
+  const [selectedCategory, setSelectedCategory] = useState<'All Spices' | CulinaryCategory>(
+    'All Spices'
+  );
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
 
-  const [bagItems, setBagItems] = useState<BagItem[]>([]);
+  const [bagItems, setBagItems] = useState<BagItem[]>(loadSavedBag);
   const [isBagOpen, setIsBagOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(bagItems));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [bagItems]);
 
   const allSpices = useMemo(() => {
     if (firestoreSpices.length === 0) return DEFAULT_SPICES;
@@ -123,7 +151,7 @@ export default function App() {
         }
       }
       setRouteState(next);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
@@ -223,7 +251,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup>
-        <div className="min-h-screen flex flex-col bg-[#F8F7F4] text-[#171614]">
+        <div className="min-h-screen flex flex-col bg-[#F8F7F4] text-[#171614] overflow-x-clip">
           <Header
             currentRoute={routeState.route}
             bagCount={totalBagCount}
@@ -236,7 +264,7 @@ export default function App() {
                 key="home-page"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 <HomePage spices={allSpices} onQuickAdd={handleQuickAdd} />
               </motion.div>
@@ -247,7 +275,7 @@ export default function App() {
                 key="spices-page"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 <SpiceCatalog
                   spices={filteredSpices}
@@ -268,13 +296,14 @@ export default function App() {
                 key="spice-profile-page"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 <SpiceProfile
                   spice={activeSpice}
                   allSpices={allSpices}
                   direction={profileDirection}
                   onAddToBag={handleAddToBag}
+                  onOpenBag={() => setIsBagOpen(true)}
                 />
               </motion.div>
             )}
@@ -284,7 +313,7 @@ export default function App() {
                 key="contact-page"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 <VisitContactSection />
               </motion.div>
@@ -295,17 +324,20 @@ export default function App() {
                 key="admin-page"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 <AdminPage liveSpices={allSpices} paymentSettings={paymentSettings} />
               </motion.div>
             )}
           </main>
 
-          <footer className="border-t border-[#171614]/10 bg-[#EFECE6]/50">
+          <footer className="border-t border-[#171614]/8 bg-[#EFECE6]/50">
             <div className="max-w-[1200px] mx-auto px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C5852]">
               <div className="flex flex-wrap items-center gap-3">
-                <a href="#/" className="font-display text-sm font-medium text-[#171614] hover:text-[#8C1D2F]">
+                <a
+                  href="#/"
+                  className="font-display text-sm font-medium text-[#171614] hover:text-[#8C1D2F]"
+                >
                   {SHOP_INFO.brand}
                 </a>
                 <span aria-hidden="true">·</span>
@@ -325,10 +357,16 @@ export default function App() {
                 <a href="#/" className="hover:text-[#171614] transition-colors whitespace-nowrap">
                   Home
                 </a>
-                <a href="#/spices" className="hover:text-[#171614] transition-colors whitespace-nowrap">
+                <a
+                  href="#/spices"
+                  className="hover:text-[#171614] transition-colors whitespace-nowrap"
+                >
                   Spices
                 </a>
-                <a href="#/contact" className="hover:text-[#171614] transition-colors whitespace-nowrap">
+                <a
+                  href="#/contact"
+                  className="hover:text-[#171614] transition-colors whitespace-nowrap"
+                >
                   Visit &amp; Contact
                 </a>
                 <a

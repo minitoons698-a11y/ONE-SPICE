@@ -45,14 +45,14 @@ export function HomePage({ spices, onQuickAdd }: HomePageProps) {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <a
                 href="#/spices"
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#8C1D2F] hover:bg-[#731625] rounded-xl transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#8C1D2F] hover:bg-[#731625] active:scale-[0.98] rounded-xl transition-all whitespace-nowrap shrink-0"
               >
                 <span>Browse all spices</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
               </a>
               <a
                 href="#/contact"
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-[#171614] bg-[#EFECE6] hover:bg-[#E4DFD5] rounded-xl transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-[#171614] bg-[#EFECE6] hover:bg-[#E4DFD5] active:scale-[0.98] rounded-xl transition-all whitespace-nowrap shrink-0"
               >
                 <span>Visit &amp; contact</span>
               </a>
@@ -65,6 +65,7 @@ export function HomePage({ spices, onQuickAdd }: HomePageProps) {
                 src={HERO_IMAGE}
                 alt="One Spice basalt bowls and brass tasting spoons on honed limestone"
                 title="One Spice Atelier"
+                priority
                 className="w-full h-full object-cover"
               />
             </div>
@@ -155,7 +156,7 @@ export function HomePage({ spices, onQuickAdd }: HomePageProps) {
                         type="button"
                         onClick={(e) => handleQuickAddClick(e, spice)}
                         aria-label={`Quick add ${spice.name} (${defaultTier.label}) to bag`}
-                        className={`absolute bottom-3 right-3 w-10 h-10 rounded-full inline-flex items-center justify-center border shadow-sm transition-colors cursor-pointer ${
+                        className={`absolute bottom-3 right-3 w-10 h-10 rounded-full inline-flex items-center justify-center border shadow-sm active:scale-[0.94] transition-all cursor-pointer ${
                           isAdded
                             ? 'bg-[#8C1D2F] text-white border-[#8C1D2F]'
                             : 'bg-white/95 backdrop-blur-sm text-[#171614] border-[#171614]/12 hover:bg-[#171614] hover:text-white'

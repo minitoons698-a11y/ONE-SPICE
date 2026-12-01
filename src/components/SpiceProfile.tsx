@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import {
   ArrowLeft,
   Check,
@@ -22,6 +22,7 @@ interface SpiceProfileProps {
   allSpices: Spice[];
   direction: number;
   onAddToBag: (spice: Spice, tier: WeightTier, quantity: number) => void;
+  onOpenBag: () => void;
 }
 
 const SHOP_BENEFITS = [
@@ -36,6 +37,7 @@ export function SpiceProfile({
   allSpices,
   direction,
   onAddToBag,
+  onOpenBag,
 }: SpiceProfileProps) {
   const currentIndex = allSpices.findIndex((item) => item.id === spice.id);
   const prevSpice = allSpices[(currentIndex - 1 + allSpices.length) % allSpices.length];
@@ -65,6 +67,29 @@ export function SpiceProfile({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Keyboard arrow navigation between spices for smooth desktop browsing
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowLeft' && prevSpice) {
+        window.location.hash = `#/spice/${prevSpice.id}`;
+      } else if (e.key === 'ArrowRight' && nextSpice) {
+        window.location.hash = `#/spice/${nextSpice.id}`;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [prevSpice, nextSpice]);
+
   const activeTier = spice.weightTiers[selectedTierIndex] ?? spice.weightTiers[0];
   const lineTotal = activeTier.price * quantity;
 
@@ -84,9 +109,13 @@ export function SpiceProfile({
         ].slice(0, 3);
 
   const handleAdd = () => {
+    if (addedFeedback) {
+      onOpenBag();
+      return;
+    }
     onAddToBag(spice, activeTier, quantity);
     setAddedFeedback(true);
-    setTimeout(() => setAddedFeedback(false), 1600);
+    setTimeout(() => setAddedFeedback(false), 2200);
   };
 
   const handleQuickAddRelated = (e: React.MouseEvent, item: Spice) => {
@@ -159,14 +188,14 @@ export function SpiceProfile({
             </span>
             <a
               href={`#/spice/${prevSpice.id}`}
-              className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-white border border-[#171614]/12 text-[#171614] hover:border-[#171614]/35 transition-colors"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-white border border-[#171614]/12 text-[#171614] hover:border-[#171614]/35 active:scale-[0.95] transition-all"
               aria-label={`Previous spice: ${prevSpice.name}`}
             >
               <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
             </a>
             <a
               href={`#/spice/${nextSpice.id}`}
-              className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-white border border-[#171614]/12 text-[#171614] hover:border-[#171614]/35 transition-colors"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-white border border-[#171614]/12 text-[#171614] hover:border-[#171614]/35 active:scale-[0.95] transition-all"
               aria-label={`Next spice: ${nextSpice.name}`}
             >
               <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
@@ -192,7 +221,7 @@ export function SpiceProfile({
                 {isCurrent && (
                   <motion.span
                     layoutId="active-profile-chip"
-                    transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                     className="absolute inset-0 bg-[#171614] rounded-lg"
                     aria-hidden="true"
                   />
@@ -207,242 +236,232 @@ export function SpiceProfile({
         <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-10 items-start">
           {/* Image Column (sticky on mobile behind overlapping card, sticky on desktop) */}
           <div className="lg:col-span-6 sticky top-16 lg:top-[128px] z-0">
-            <AnimatePresence mode="wait" custom={direction}>
-              <motion.div
-                key={`image-${spice.id}`}
-                layoutId={`spice-image-${spice.id}`}
-                custom={direction}
-                initial={{ opacity: 0, x: direction * 20, scale: 0.985 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: direction * -20, scale: 0.985 }}
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                className="relative aspect-[4/3] w-full overflow-hidden bg-[#EFECE6] lg:rounded-2xl border-b lg:border border-[#171614]/8"
-              >
-                <SpiceImage
-                  src={spice.image}
-                  alt={spice.imageAlt}
-                  title={spice.name}
-                  className="w-full h-full object-cover"
-                />
+            <motion.div
+              key={`image-${spice.id}`}
+              layoutId={`spice-image-${spice.id}`}
+              initial={{ opacity: 0.65, x: direction * 14 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="relative aspect-[4/3] w-full overflow-hidden bg-[#EFECE6] lg:rounded-2xl border-b lg:border border-[#171614]/8"
+            >
+              <SpiceImage
+                src={spice.image}
+                alt={spice.imageAlt}
+                title={spice.name}
+                priority
+                className="w-full h-full object-cover"
+              />
 
-                {/* High-Contrast Floating Navigation Icons on Image */}
-                <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
+              {/* High-Contrast Floating Navigation Icons on Image */}
+              <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
+                <a
+                  href="#/spices"
+                  aria-label="Back to all spices"
+                  className="pointer-events-auto lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-full bg-white/95 backdrop-blur-sm border border-[#171614]/12 shadow-sm text-[#171614] hover:bg-white active:scale-[0.95] transition-all"
+                >
+                  <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+                </a>
+
+                <div className="pointer-events-auto ml-auto flex items-center gap-2">
                   <a
-                    href="#/spices"
-                    aria-label="Back to all spices"
-                    className="pointer-events-auto lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-full bg-white/95 backdrop-blur-sm border border-[#171614]/12 shadow-sm text-[#171614] hover:bg-white transition-colors"
+                    href={`#/spice/${prevSpice.id}`}
+                    aria-label={`Previous spice: ${prevSpice.name}`}
+                    className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-full bg-white/95 backdrop-blur-sm border border-[#171614]/12 shadow-sm text-[#171614] hover:bg-white active:scale-[0.95] transition-all"
                   >
-                    <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+                    <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
                   </a>
-
-                  <div className="pointer-events-auto ml-auto flex items-center gap-2">
-                    <a
-                      href={`#/spice/${prevSpice.id}`}
-                      aria-label={`Previous spice: ${prevSpice.name}`}
-                      className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-full bg-white/95 backdrop-blur-sm border border-[#171614]/12 shadow-sm text-[#171614] hover:bg-white transition-colors"
-                    >
-                      <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
-                    </a>
-                    <a
-                      href={`#/spice/${nextSpice.id}`}
-                      aria-label={`Next spice: ${nextSpice.name}`}
-                      className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-full bg-white/95 backdrop-blur-sm border border-[#171614]/12 shadow-sm text-[#171614] hover:bg-white transition-colors"
-                    >
-                      <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleShare}
-                      aria-label="Share this spice"
-                      className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-white/95 backdrop-blur-sm border border-[#171614]/12 shadow-sm text-[#171614] hover:bg-white transition-colors cursor-pointer"
-                    >
-                      {copiedLink ? (
-                        <Check className="w-4 h-4 text-[#8C1D2F]" strokeWidth={2} />
-                      ) : (
-                        <Share2 className="w-4 h-4" strokeWidth={1.75} />
-                      )}
-                    </button>
-                  </div>
+                  <a
+                    href={`#/spice/${nextSpice.id}`}
+                    aria-label={`Next spice: ${nextSpice.name}`}
+                    className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-full bg-white/95 backdrop-blur-sm border border-[#171614]/12 shadow-sm text-[#171614] hover:bg-white active:scale-[0.95] transition-all"
+                  >
+                    <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    aria-label="Share this spice"
+                    className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-white/95 backdrop-blur-sm border border-[#171614]/12 shadow-sm text-[#171614] hover:bg-white active:scale-[0.95] transition-all cursor-pointer"
+                  >
+                    {copiedLink ? (
+                      <Check className="w-4 h-4 text-[#8C1D2F]" strokeWidth={2} />
+                    ) : (
+                      <Share2 className="w-4 h-4" strokeWidth={1.75} />
+                    )}
+                  </button>
                 </div>
-              </motion.div>
-            </AnimatePresence>
+              </div>
+            </motion.div>
           </div>
 
           {/* Scrollable Overlapping Card on Mobile / Clean Surface Card on Desktop */}
           <div className="lg:col-span-6 relative z-10 -mt-5 lg:mt-0">
-            <AnimatePresence mode="wait" custom={direction}>
-              <motion.div
-                key={`purchase-${spice.id}`}
-                custom={direction}
-                initial={{ opacity: 0, x: direction * 16 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: direction * -16 }}
-                transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-                className="bg-white rounded-t-2xl lg:rounded-2xl border border-[#171614]/8 p-6 sm:p-8 space-y-6"
-              >
-                {/* Group 1: Category · Stock + Title + Quality/Grade + Early Price */}
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.08em] font-semibold">
-                    <span className="text-[#8C1D2F]">{spice.category}</span>
-                    <span className="text-[#171614]/25" aria-hidden="true">
-                      ·
-                    </span>
-                    <span className={spice.inStock ? 'text-[#5C5852]' : 'text-[#8C1D2F]'}>
-                      {spice.inStock ? 'In stock' : 'Restocking soon'}
-                    </span>
-                  </div>
+            <motion.div
+              key={`purchase-${spice.id}`}
+              initial={{ opacity: 0.5, x: direction * 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-white rounded-t-2xl lg:rounded-2xl border border-[#171614]/8 p-6 sm:p-8 space-y-6"
+            >
+              {/* Group 1: Category · Stock + Title + Quality/Grade + Early Price */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.08em] font-semibold">
+                  <span className="text-[#8C1D2F]">{spice.category}</span>
+                  <span className="text-[#171614]/25" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className={spice.inStock ? 'text-[#5C5852]' : 'text-[#8C1D2F]'}>
+                    {spice.inStock ? 'In stock' : 'Restocking soon'}
+                  </span>
+                </div>
 
-                  <div className="space-y-1">
-                    <motion.h1
-                      layoutId={`spice-title-${spice.id}`}
-                      className="font-display text-3xl sm:text-4xl font-medium text-[#171614] leading-[1.15] text-balance"
-                    >
-                      {spice.name}
-                    </motion.h1>
+                <div className="space-y-1">
+                  <motion.h1
+                    layoutId={`spice-title-${spice.id}`}
+                    className="font-display text-3xl sm:text-4xl font-medium text-[#171614] leading-[1.15] text-balance"
+                  >
+                    {spice.name}
+                  </motion.h1>
 
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[#5C5852]">
-                      {spice.botanicalName && (
-                        <span className="font-display italic">{spice.botanicalName}</span>
-                      )}
-                      {spice.botanicalName && spice.grade && (
-                        <span aria-hidden="true">·</span>
-                      )}
-                      {spice.grade && <span>{spice.grade}</span>}
-                    </div>
-                  </div>
-
-                  {/* Early Price Surface directly below Title & Grade (no redundant "Price:" label) */}
-                  <div className="pt-1 flex items-baseline gap-2.5">
-                    <span className="text-2xl sm:text-[1.75rem] font-semibold text-[#171614] tabular-nums tracking-tight">
-                      {formatUGX(activeTier.price)}
-                    </span>
-                    <span className="text-xs font-medium text-[#5C5852]">
-                      {activeTier.label}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[#5C5852]">
+                    {spice.botanicalName && (
+                      <span className="font-display italic">{spice.botanicalName}</span>
+                    )}
+                    {spice.botanicalName && spice.grade && <span aria-hidden="true">·</span>}
+                    {spice.grade && <span>{spice.grade}</span>}
                   </div>
                 </div>
 
-                {/* Soft Hairline Divider */}
-                <div className="border-t border-[#171614]/8" />
-
-                {/* Readable Description */}
-                <p className="text-[15px] text-[#5C5852] leading-relaxed">
-                  {spice.shortDescription}
-                </p>
-
-                {/* Consistent Subtle Benefits Strip (single stroke weight, restrained monochrome) */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-y border-[#171614]/8">
-                  {SHOP_BENEFITS.map(({ icon: Icon, label }) => (
-                    <div key={label} className="flex items-center gap-2.5">
-                      <span className="w-8 h-8 rounded-full bg-[#EFECE6] inline-flex items-center justify-center text-[#171614] shrink-0">
-                        <Icon className="w-4 h-4" strokeWidth={1.75} />
-                      </span>
-                      <span className="text-xs font-medium text-[#5C5852] leading-snug">
-                        {label}
-                      </span>
-                    </div>
-                  ))}
+                {/* Early Price Surface directly below Title & Grade */}
+                <div className="pt-1 flex items-baseline gap-2.5">
+                  <span className="text-2xl sm:text-[1.75rem] font-semibold text-[#171614] tabular-nums tracking-tight">
+                    {formatUGX(activeTier.price)}
+                  </span>
+                  <span className="text-xs font-medium text-[#5C5852]">{activeTier.label}</span>
                 </div>
+              </div>
 
-                {/* Predefined Weight Options (1-tap selection cards) */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#171614]">Choose weight</span>
-                    <span className="text-[#5C5852] tabular-nums">
-                      {activeTier.grams}g selected
+              {/* Soft Hairline Divider */}
+              <div className="border-t border-[#171614]/8" />
+
+              {/* Readable Description */}
+              <p className="text-[15px] text-[#5C5852] leading-relaxed">
+                {spice.shortDescription}
+              </p>
+
+              {/* Consistent Subtle Benefits Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-y border-[#171614]/8">
+                {SHOP_BENEFITS.map(({ icon: Icon, label }) => (
+                  <div key={label} className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-full bg-[#EFECE6] inline-flex items-center justify-center text-[#171614] shrink-0">
+                      <Icon className="w-4 h-4" strokeWidth={1.75} />
+                    </span>
+                    <span className="text-xs font-medium text-[#5C5852] leading-snug">
+                      {label}
                     </span>
                   </div>
+                ))}
+              </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {spice.weightTiers.map((tier, idx) => {
-                      const isSelected = idx === selectedTierIndex;
-                      return (
-                        <button
-                          key={tier.label}
-                          type="button"
-                          onClick={() => setSelectedTierIndex(idx)}
-                          aria-pressed={isSelected}
-                          className={`p-3.5 text-left rounded-xl border transition-all duration-150 cursor-pointer ${
-                            isSelected
-                              ? 'border-[#171614] bg-[#F8F7F4] text-[#171614]'
-                              : 'border-[#171614]/12 bg-white text-[#5C5852] hover:border-[#171614]/30'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-[#171614] tabular-nums">
-                              {tier.grams}g
+              {/* Predefined Weight Options */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#171614]">Choose weight</span>
+                  <span className="text-[#5C5852] tabular-nums">{activeTier.grams}g selected</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {spice.weightTiers.map((tier, idx) => {
+                    const isSelected = idx === selectedTierIndex;
+                    return (
+                      <button
+                        key={tier.label}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTierIndex(idx);
+                          setAddedFeedback(false);
+                        }}
+                        aria-pressed={isSelected}
+                        className={`p-3.5 text-left rounded-xl border active:scale-[0.98] transition-all duration-150 cursor-pointer ${
+                          isSelected
+                            ? 'border-[#171614] bg-[#F8F7F4] text-[#171614]'
+                            : 'border-[#171614]/12 bg-white text-[#5C5852] hover:border-[#171614]/30'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#171614] tabular-nums">
+                            {tier.grams}g
+                          </span>
+                          {isSelected && (
+                            <span className="w-4 h-4 rounded-full bg-[#8C1D2F] inline-flex items-center justify-center text-white shrink-0">
+                              <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
                             </span>
-                            {isSelected && (
-                              <span className="w-4 h-4 rounded-full bg-[#8C1D2F] inline-flex items-center justify-center text-white shrink-0">
-                                <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-xs text-[#5C5852] truncate mt-0.5">
-                            {tier.label.replace(new RegExp(`^${tier.grams}g\\s*`, 'i'), '')}
-                          </div>
-                          <div className="text-sm font-semibold text-[#171614] mt-2 tabular-nums">
-                            {formatUGX(tier.price)}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                          )}
+                        </div>
+                        <div className="text-xs text-[#5C5852] truncate mt-0.5">
+                          {tier.label.replace(new RegExp(`^${tier.grams}g\\s*`, 'i'), '')}
+                        </div>
+                        <div className="text-sm font-semibold text-[#171614] mt-2 tabular-nums">
+                          {formatUGX(tier.price)}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
+              </div>
 
-                {/* Desktop Inline Purchase Row (synced with sticky bottom bar on mobile & scroll) */}
-                <div className="hidden lg:flex items-center gap-3 pt-2">
-                  <div className="inline-flex items-center border border-[#171614]/15 rounded-xl bg-[#F8F7F4] h-12 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      className="w-11 h-full inline-flex items-center justify-center text-[#5C5852] hover:text-[#171614] cursor-pointer"
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
-                    </button>
-                    <span className="w-8 text-center text-sm font-semibold text-[#171614] tabular-nums">
-                      {quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                      className="w-11 h-full inline-flex items-center justify-center text-[#5C5852] hover:text-[#171614] cursor-pointer"
-                      aria-label="Increase quantity"
-                    >
-                      <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-                    </button>
-                  </div>
-
+              {/* Desktop Inline Purchase Row */}
+              <div className="hidden lg:flex items-center gap-3 pt-2">
+                <div className="inline-flex items-center border border-[#171614]/15 rounded-xl bg-[#F8F7F4] h-12 shrink-0">
                   <button
                     type="button"
-                    onClick={handleAdd}
-                    disabled={!spice.inStock}
-                    className={`flex-1 h-12 inline-flex items-center justify-center gap-2 px-6 text-sm font-semibold text-white rounded-xl transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${
-                      addedFeedback ? 'bg-[#171614]' : 'bg-[#8C1D2F] hover:bg-[#731625]'
-                    }`}
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="w-11 h-full inline-flex items-center justify-center text-[#5C5852] hover:text-[#171614] active:scale-[0.92] transition-all cursor-pointer"
+                    aria-label="Decrease quantity"
                   >
-                    {addedFeedback ? (
-                      <>
-                        <Check className="w-4 h-4" strokeWidth={2} />
-                        <span>Added to bag</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingBag className="w-4 h-4" strokeWidth={1.75} />
-                        <span className="tabular-nums">
-                          {spice.inStock ? `Add to bag · ${formatUGX(lineTotal)}` : 'Out of stock'}
-                        </span>
-                      </>
-                    )}
+                    <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </button>
+                  <span className="w-8 text-center text-sm font-semibold text-[#171614] tabular-nums">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                    className="w-11 h-full inline-flex items-center justify-center text-[#5C5852] hover:text-[#171614] active:scale-[0.92] transition-all cursor-pointer"
+                    aria-label="Increase quantity"
+                  >
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
                 </div>
-              </motion.div>
-            </AnimatePresence>
+
+                <button
+                  type="button"
+                  onClick={handleAdd}
+                  disabled={!spice.inStock}
+                  className={`flex-1 h-12 inline-flex items-center justify-center gap-2 px-6 text-sm font-semibold text-white rounded-xl active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${
+                    addedFeedback ? 'bg-[#171614]' : 'bg-[#8C1D2F] hover:bg-[#731625]'
+                  }`}
+                >
+                  {addedFeedback ? (
+                    <>
+                      <Check className="w-4 h-4" strokeWidth={2} />
+                      <span>Added · View bag</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag className="w-4 h-4" strokeWidth={1.75} />
+                      <span className="tabular-nums">
+                        {spice.inStock ? `Add to bag · ${formatUGX(lineTotal)}` : 'Out of stock'}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.div>
           </div>
         </div>
 
-        {/* Often Bought With / Complementary Spices Grid with Quick-Add Corner Buttons (desktop & tablet) */}
+        {/* Often Bought With / Complementary Spices Grid (desktop & tablet only) */}
         {oftenBoughtWith.length > 0 && (
           <section className="hidden md:block px-6 lg:px-0 pt-8 pb-6 border-t border-[#171614]/8 space-y-6">
             <div className="flex items-end justify-between gap-4">
@@ -486,7 +505,7 @@ export function SpiceProfile({
                           type="button"
                           onClick={(e) => handleQuickAddRelated(e, rel)}
                           aria-label={`Quick add ${rel.name} (${quickTier.label}) to bag`}
-                          className={`absolute bottom-3 right-3 w-9 h-9 rounded-full inline-flex items-center justify-center border shadow-sm transition-colors cursor-pointer ${
+                          className={`absolute bottom-3 right-3 w-9 h-9 rounded-full inline-flex items-center justify-center border shadow-sm active:scale-[0.94] transition-all cursor-pointer ${
                             isQuickAdded
                               ? 'bg-[#8C1D2F] text-white border-[#8C1D2F]'
                               : 'bg-white/95 backdrop-blur-sm text-[#171614] border-[#171614]/12 hover:bg-[#171614] hover:text-white'
@@ -523,14 +542,14 @@ export function SpiceProfile({
         )}
       </div>
 
-      {/* Sticky Bottom Purchase Bar (compact on mobile to stay within 15% sticky budget, synced everywhere) */}
+      {/* Sticky Bottom Purchase Bar (mobile) */}
       <div className="sticky bottom-0 z-30 lg:hidden bg-[#F8F7F4]/95 backdrop-blur-md border-t border-[#171614]/10 px-4 py-2.5">
         <div className="max-w-[1200px] mx-auto flex items-center gap-2.5">
           <div className="inline-flex items-center border border-[#171614]/15 rounded-xl bg-white h-11 shrink-0">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="w-9 h-full inline-flex items-center justify-center text-[#5C5852] hover:text-[#171614] cursor-pointer"
+              className="w-9 h-full inline-flex items-center justify-center text-[#5C5852] hover:text-[#171614] active:scale-[0.92] transition-all cursor-pointer"
               aria-label="Decrease quantity"
             >
               <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -541,7 +560,7 @@ export function SpiceProfile({
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-              className="w-9 h-full inline-flex items-center justify-center text-[#5C5852] hover:text-[#171614] cursor-pointer"
+              className="w-9 h-full inline-flex items-center justify-center text-[#5C5852] hover:text-[#171614] active:scale-[0.92] transition-all cursor-pointer"
               aria-label="Increase quantity"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -552,14 +571,14 @@ export function SpiceProfile({
             type="button"
             onClick={handleAdd}
             disabled={!spice.inStock}
-            className={`flex-1 h-11 inline-flex items-center justify-center gap-2 px-4 text-sm font-semibold text-white rounded-xl transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${
+            className={`flex-1 h-11 inline-flex items-center justify-center gap-2 px-4 text-sm font-semibold text-white rounded-xl active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${
               addedFeedback ? 'bg-[#171614]' : 'bg-[#8C1D2F] hover:bg-[#731625]'
             }`}
           >
             {addedFeedback ? (
               <>
                 <Check className="w-4 h-4" strokeWidth={2} />
-                <span>Added to bag</span>
+                <span>Added · View bag</span>
               </>
             ) : (
               <>

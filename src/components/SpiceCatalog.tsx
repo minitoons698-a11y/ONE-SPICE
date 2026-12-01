@@ -204,7 +204,7 @@ export function SpiceCatalog({
                           type="button"
                           onClick={(e) => handleQuickAddClick(e, spice)}
                           aria-label={`Quick add ${spice.name} (${defaultTier.label}) to bag`}
-                          className={`absolute bottom-3 right-3 w-10 h-10 rounded-full inline-flex items-center justify-center border shadow-sm transition-colors cursor-pointer ${
+                          className={`absolute bottom-3 right-3 w-10 h-10 rounded-full inline-flex items-center justify-center border shadow-sm active:scale-[0.94] transition-all cursor-pointer ${
                             isAdded
                               ? 'bg-[#8C1D2F] text-white border-[#8C1D2F]'
                               : 'bg-white/95 backdrop-blur-sm text-[#171614] border-[#171614]/12 hover:bg-[#171614] hover:text-white'
